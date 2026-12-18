@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1e1e2e">
+  <link rel="manifest" href="manifest.json">
+  <title>PokeMMO Companion</title>
+  <style>
+    :root { --bg: #12121b; --card: #1e1e2e; --accent: #ffcb05; --text: #f0f0f5; --muted: #a0a0b5; --green: #4ade80; --red: #f87171; --blue: #60a5fa; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px; padding-bottom: 85px; max-width: 480px; margin: auto; }
+    h2 { font-size: 1.1rem; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+    .card { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .badge { font-size: 0.78rem; padding: 4px 10px; border-radius: 20px; background: #2a2a40; color: var(--accent); font-weight: bold; white-space: nowrap; }
+    .big-btn { width: 100%; padding: 20px; font-size: 2.2rem; font-weight: bold; background: var(--accent); color: #12121b; border: none; border-radius: 12px; cursor: pointer; margin-top: 8px; }
+    .big-btn:active { transform: scale(0.98); }
+    .btn-sm { padding: 7px 12px; border: none; border-radius: 8px; background: #2a2a40; color: var(--text); cursor: pointer; font-size: 0.82rem; font-weight: 600; }
+    .btn-green { background: var(--green); color: #12121b; }
+    .btn-blue { background: var(--blue); color: #12121b; }
+    .btn-red { background: #4a2323; color: var(--red); }
+    .toggles { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .toggle { flex: 1; padding: 8px; font-size: 0.8rem; border-radius: 8px; border: 1px solid #3a3a55; background: transparent; color: var(--muted); cursor: pointer; }
+    .toggle.active { background: #2f4f3e; border-color: var(--green); color: var(--green); font-weight: bold; }
+    input, select { background: #2a2a40; color: var(--text); border: 1px solid #3a3a55; padding: 7px 10px; border-radius: 8px; font-size: 0.88rem; width: 100%; }
+    .target-box { display: flex; align-items: center; gap: 12px; background: #161622; padding: 10px; border-radius: 10px; margin-bottom: 10px; }
+    .target-sprite { width: 56px; height: 56px; image-rendering: pixelated; background: #2a2a40; border-radius: 10px; }
+    .stats { font-size: 0.86rem; color: var(--muted); line-height: 1.5; margin-top: 10px; }
+    .stats span { color: var(--text); font-weight: bold; }
+    .phase-item { background: #161622; padding: 10px; border-radius: 8px; margin-top: 8px; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; }
+    .loc-item { background: #161622; padding: 10px; border-radius: 10px; margin-top: 8px; }
+    .loc-title { font-weight: bold; color: var(--accent); font-size: 0.9rem; }
+    .loc-desc { font-size: 0.82rem; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+    .tabs { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); display: flex; justify-content: space-around; padding: 10px 0 14px; border-top: 1px solid #2a2a40; z-index: 10; }
+    .tab { background: none; border: none; color: var(--muted); font-size: 0.82rem; font-weight: bold; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .tab.active { color: var(--accent); }
+    .hidden { display: none !important; }
+
+    /* MODE ULTRA-COMPACT (MINI-BARRE) */
+    body.compact-mode { padding: 6px; max-width: 100%; background: var(--card); }
+    #compact-bar { display: none; align-items: center; justify-content: space-between; gap: 8px; background: var(--card); border-radius: 12px; padding: 6px 10px; border: 1px solid #2a2a40; }
+    body.compact-mode #compact-bar { display: flex; }
+    body.compact-mode #full-ui { display: none; }
+    .compact-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .compact-sprite { width: 38px; height: 38px; image-rendering: pixelated; background: #2a2a40; border-radius: 8px; flex-shrink: 0; }
+    .compact-name { font-size: 0.78rem; color: var(--accent); font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 95px; }
+    .compact-counter-btn { flex: 1; background: var(--accent); color: #12121b; border: none; border-radius: 10px; padding: 10px 12px; font-size: 1.35rem; font-weight: bold; cursor: pointer; text-align: center; }
+    .compact-counter-btn:active { transform: scale(0.96); }
+    .compact-actions { display: flex; align-items: center; gap: 5px; }
+  </style>
+</head>
+<body>
+
+  <!-- MINI-BARRE ULTRA-COMPACTE (visible uniquement en mode mini) -->
+  <div id="compact-bar">
+    <div class="compact-left">
+      <img id="compact-img" class="compact-sprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/207.png" alt="Sprite">
+      <div class="compact-name" id="compact-name">Scorplane</div>
+    </div>
+    <button class="compact-counter-btn" onclick="addEncounter()" id="compact-counter">0</button>
+    <div class="compact-actions">
+      <button class="btn-sm" onclick="addEncounterCustom(-1)" style="padding:10px 8px;">-1</button>
+      <button class="btn-sm btn-blue" onclick="toggleCompactMode()" title="Agrandir" style="padding:10px 9px;">⤢</button>
+    </div>
+  </div>
+
+  <!-- INTERFACE COMPLÈTE -->
+  <div id="full-ui">
+    <!-- EN-TÊTE & HEURE IN-GAME -->
+    <div class="card row">
+      <div>
+        <div style="font-size:0.72rem; color:var(--muted);">Phase PokeMMO (estimée)</div>
+        <div id="game-clock" style="font-weight:bold; font-size:1.15rem;">--:--</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <span id="game-phase" class="badge">Chargement...</span>
+        <button class="btn-sm btn-blue" onclick="toggleCompactMode()" title="Mode mini-barre">⤡ Mini</button>
+      </div>
+    </div>
+
+    <!-- ONGLET 1 : SHASSE -->
+    <div id="tab-shasse">
+      <div class="card">
+        <div class="row">
+          <h2>✨ Compteur de Shasse</h2>
+          <button class="btn-sm btn-red" onclick="resetCounter()">Reset</button>
+        </div>
+
+        <!-- Sélecteur de cible -->
+        <div class="target-box">
+          <img id="target-img" class="target-sprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/207.png" alt="Sprite">
+          <div style="flex:1;">
+            <label style="font-size:0.75rem; color:var(--muted);">Cible (Nom anglais ou n° Pokédex)</label>
+            <div style="display:flex; gap:6px; margin-top:4px;">
+              <input type="text" id="target-input" placeholder="ex: gligar, 207, gible..." value="207">
+              <button class="btn-sm btn-blue" onclick="setTarget()">OK</button>
+            </div>
+            <div id="target-name" style="font-size:0.8rem; color:var(--accent); font-weight:bold; margin-top:4px;">Scorplane (#207) - Route 45</div>
+          </div>
+        </div>
+        
+        <div class="toggles">
+          <button class="toggle" id="btn-donator" onclick="toggleBoost('donator')">Donateur (+10%)</button>
+          <button class="toggle" id="btn-charm" onclick="toggleBoost('charm')">Charme Chroma (+10%)</button>
+        </div>
+
+        <div class="row" style="margin-bottom:6px;">
+          <span style="font-size:0.85rem; color:var(--muted);">Rencontres par clic :</span>
+          <select id="step-select" style="width:auto;">
+            <option value="1">x1 (Simple)</option>
+            <option value="3">x3 (Horde)</option>
+            <option value="5" selected>x5 (Horde)</option>
+          </select>
+        </div>
+
+        <button class="big-btn" onclick="addEncounter()">
+          <span id="counter">0</span>
+          <div style="font-size:0.82rem; font-weight:normal; margin-top:4px;">+ Toucher pour compter</div>
+        </button>
+
+        <div class="row" style="margin-top:10px;">
+          <button class="btn-sm" onclick="addEncounterCustom(-1)">-1</button>
+          <button class="btn-sm btn-green" style="flex:1;" onclick="logShiny()">✨ Shiny trouvé ! (Sauvegarder phase)</button>
+        </div>
+
+        <div class="stats">
+          Taux effectif : <span id="rate-display">1 / 30 000</span><br>
+          Chances cumulées : <span id="prob-display">0.00%</span>
+        </div>
+      </div>
+
+      <!-- Historique des phases -->
+      <div class="card">
+        <div class="row">
+          <h2>📜 Historique des Phases</h2>
+          <button class="btn-sm btn-red" onclick="clearHistory()">Vider</button>
+        </div>
+        <div id="phase-history" style="font-size:0.85rem; color:var(--muted);">Aucune phase enregistrée.</div>
+      </div>
+    </div>
+
+    <!-- ONGLET 2 : FARM & BAIES -->
+    <div id="tab-farm" class="hidden">
+      <div class="card">
+        <div class="row">
+          <h2>🔔 Notifications Android</h2>
+          <button class="btn-sm btn-blue" id="btn-notif" onclick="requestNotifPermission()">Activer</button>
+        </div>
+        <p style="font-size:0.78rem; color:var(--muted);">Reçois une alerte quand tes baies ont soif (6h) ou sont prêtes à récolter (20h).</p>
+      </div>
+
+      <div class="card">
+        <h2>🌱 Timers Baies Mepo (Leppa)</h2>
+        <div id="berry-water-status" style="font-size:0.88rem; margin:8px 0; color:var(--muted);">Arrosage (6h) : Inactif</div>
+        <div id="berry-harvest-status" style="font-size:0.88rem; margin-bottom:10px; color:var(--muted);">Récolte (20h) : Inactif</div>
+        <div class="row">
+          <button class="btn-sm btn-blue" style="flex:1;" onclick="waterBerries()">💧 Arrosé (+6h)</button>
+          <button class="btn-sm btn-green" style="flex:1;" onclick="plantBerries()">🌱 Planté ! (+20h)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⚔️ Checklist Rematch (6h / 18h)</h2>
+        <div id="gym-list" style="display:flex; flex-direction:column; gap:10px; margin-top:8px; font-size:0.9rem;">
+          <label><input type="checkbox" style="width:auto; margin-right:8px;"> Unys - Route 9 / 10 (6h)</label>
+          <label><input type="checkbox" style="width:auto; margin-right:8px;"> Unys - Pont du Hameau (6h)</label>
+          <label><input type="checkbox" style="width:auto; margin-right:8px;"> Arènes / Champions (18h)</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- ONGLET 3 : LIEUX UTILES -->
+    <div id="tab-locs" class="hidden">
+      <div class
